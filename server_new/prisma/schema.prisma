@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum MembershipStatus {
+  ACTIVE
+  EXPIRED
+  PENDING
+}
+
+enum PostStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(USER)
+  isEmailVerified Boolean @default(false)
+  verificationToken String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile             Profile?
+  membership          Membership?
+  creativePosts       CreativePost[]
+  eventRegistrations  EventRegistration[]
+  sportsRegistrations SportsRegistration[]
+  galleryItems        GalleryItem[]
+}
+
+model Profile {
+  id             Int     @id @default(autoincrement())
+  bio            String?
+  interests      String?
+  malayalamName  String?
+  profilePicture String?
+  
+  // Contact & Personal
+  phoneNumber    String?
+  whatsappNumber String?
+  jobTitle       String?
+  hobbies        String?
+  dob            DateTime?
+  
+  // Family Details
+  maritalStatus  String? // 'Single', 'Married'
+  partnerName    String?
+  partnerDob     DateTime?
+  partnerJob     String?
+  partnerPhone   String?
+  children       Json?   // Array of { name, dob } objects
+  
+  // Admin / Internal
+  paymentReceiptUrl String?
+  specialNote       String?
+
+  userId         Int     @unique
+  user           User    @relation(fields: [userId], references: [id])
+}
+
+model Membership {
+  id        Int              @id @default(autoincrement())
+  status    MembershipStatus @default(PENDING)
+  startDate DateTime?
+  endDate   DateTime?
+  userId    Int              @unique
+  user      User             @relation(fields: [userId], references: [id])
+}
+
+model CreativePost {
+  id        Int        @id @default(autoincrement())
+  title     String
+  content   String
+  language  String     @default("English") // English or Malayalam
+  category  String?
+  images    String[]
+  status    PostStatus @default(PENDING)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  authorId  Int
+  author    User       @relation(fields: [authorId], references: [id])
+}
+
+model Event {
+  id            Int                 @id @default(autoincrement())
+  title         String
+  description   String
+  date          DateTime
+  venue         String
+  bannerImage   String?
+  registrations EventRegistration[]
+}
+
+model EventRegistration {
+  id        Int      @id @default(autoincrement())
+  eventId   Int
+  event     Event    @relation(fields: [eventId], references: [id])
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, userId])
+}
+
+model SportsEvent {
+  id            Int                  @id @default(autoincrement())
+  title         String
+  type          String               // e.g. "Football", "Badminton"
+  isTeamEvent   Boolean              @default(false)
+  maxParticipants Int?
+  deadline      DateTime?
+  registrations SportsRegistration[]
+}
+
+model SportsRegistration {
+  id            Int         @id @default(autoincrement())
+  sportsEventId Int
+  sportsEvent   SportsEvent @relation(fields: [sportsEventId], references: [id])
+  userId        Int
+  user          User        @relation(fields: [userId], references: [id])
+  teamName      String?
+  createdAt     DateTime    @default(now())
+
+  @@unique([sportsEventId, userId])
+}
+
+model GalleryItem {
+  id        Int      @id @default(autoincrement())
+  imageUrl  String
+  caption   String?
+  isFeatured Boolean @default(false)
+  status    PostStatus @default(PENDING)
+  uploadedById Int
+  uploadedBy   User    @relation(fields: [uploadedById], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Sponsor {
+  id        Int      @id @default(autoincrement())
+  name      String
+  logoUrl   String
+  tier      String   // e.g. "Platinum", "Gold", "Silver"
+  websiteUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model NewsItem {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  date      DateTime @default(now())
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CommitteeMember {
+  id        Int      @id @default(autoincrement())
+  name      String
+  role      String   // e.g. "President", "Secretary"
+  imageUrl  String?
+  year      String   // e.g. "2026"
+  order     Int      @default(0) // For display ordering
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SiteSettings {
+  id             Int      @id @default(autoincrement())
+  siteName       String   @default("Timaru Malayalee Association")
+  logoUrl        String?
+  primaryColor   String?  // Hex code
+  secondaryColor String?  // Hex code
+  contactEmail   String?
+  contactPhone   String?
+  address        String?
+  socialLinks    Json?    // { facebook: "", instagram: "" }
+  updatedAt      DateTime @updatedAt
+}
